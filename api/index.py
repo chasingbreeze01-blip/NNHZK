@@ -5,7 +5,7 @@ import requests
 from bs4 import BeautifulSoup
 from flask import Flask, request
 
-TOKEN = '8754460428:AAFGxRB1B4-DuL-QXxgd4fWWh0okPiznGhM'
+TOKEN = '8815080340:AAH-NoQF2hmsRDas_hZXCVwxaEG5TSSsg5g'
 TELEGRAM_API = f"https://api.telegram.org/bot{TOKEN}"
 
 app = Flask(__name__)
@@ -13,7 +13,7 @@ app = Flask(__name__)
 def send_message(chat_id, text):
     url = f"{TELEGRAM_API}/sendMessage"
     payload = {
-        "chat_id": chat_id, 
+        "chat_id": chat_id,
         "text": text,
         "reply_markup": {
             "keyboard": [[{"text": "🚀 Start"}]],
@@ -53,24 +53,24 @@ def extract_rednote_media(url):
     try:
         session = requests.Session()
         res = session.get(url, headers=headers, allow_redirects=True, timeout=8)
-        
-        # 1. Page ထဲက Initial State (JSON Data) ကို ရှာပြီး မူရင်း High Quality URL ယူခြင်း
+
+        # 1. Page ထဲက Initial State (JSON Data) ကို ရှာပြီး High Quality URL ယူခြင်း
         json_match = re.search(r'window\.__INITIAL_STATE__\s*=\s*({.*?});</script>', res.text)
         if json_match:
             data = json.loads(json_match.group(1))
             note_data = data.get("note", {}).get("noteDetailMap", {})
             first_key = list(note_data.keys())[0] if note_data else None
-            
+
             if first_key:
                 note = note_data[first_key].get("note", {})
-                
+
                 # HD Video Stream URL ရှာခြင်း
                 video_info = note.get("video", {})
                 if video_info and "media" in video_info:
                     stream_url = video_info["media"].get("stream", {}).get("h264", [{}])[0].get("masterUrl")
                     if stream_url:
                         return {"type": "video", "url": stream_url}
-                
+
                 # HD Images ရှာခြင်း
                 image_list = note.get("imageList", [])
                 if image_list:
@@ -78,12 +78,12 @@ def extract_rednote_media(url):
                     if hd_images:
                         return {"type": "image", "url": hd_images[0]}
 
-        # 2. Fallback (မရပါက ရိုးရိုး BeautifulSoup ဖြင့် ပြန်ရှာခြင်း)
+        # 2. Fallback (မရပါက BeautifulSoup ဖြင့် ပြန်ရှာခြင်း)
         soup = BeautifulSoup(res.text, 'html.parser')
         video_meta = soup.find("meta", property="og:video") or soup.find("meta", attrs={"name": "og:video"})
         if video_meta and video_meta.get("content"):
             return {"type": "video", "url": video_meta["content"]}
-            
+
         image_meta = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "og:image"})
         if image_meta and image_meta.get("content"):
             return {"type": "image", "url": image_meta["content"]}
